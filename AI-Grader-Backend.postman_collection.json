@@ -1,0 +1,488 @@
+{
+	"info": {
+		"_postman_id": "12345678-1234-5678-9abc-123456789abc",
+		"name": "AI Grader Backend - Flask",
+		"description": "Complete API collection for testing the AI Grader Backend Flask application. This collection includes all endpoints for health checks, service status, Gemini API testing, parsing teacher keys, and grading student submissions.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health & Status",
+			"item": [
+				{
+					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has correct structure\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"    pm.expect(jsonData).to.have.property('status', 'healthy');",
+									"    pm.expect(jsonData).to.have.property('timestamp');",
+									"    pm.expect(jsonData).to.have.property('version');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Simple health check to verify the server is running"
+					},
+					"response": []
+				},
+				{
+					"name": "Service Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Service status structure is correct\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('server', 'running');",
+									"    pm.expect(jsonData).to.have.property('services');",
+									"    pm.expect(jsonData).to.have.property('environment');",
+									"    pm.expect(jsonData.environment).to.have.property('pythonVersion');",
+									"    pm.expect(jsonData.environment).to.have.property('platform');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"status"
+							]
+						},
+						"description": "Detailed service status including environment information"
+					},
+					"response": []
+				},
+				{
+					"name": "Test Gemini API",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 400\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+									"});",
+									"",
+									"if (pm.response.code === 200) {",
+									"    pm.test(\"Gemini API test successful\", function () {",
+									"        const jsonData = pm.response.json();",
+									"        pm.expect(jsonData).to.have.property('geminiApiKey', 'configured');",
+									"        pm.expect(jsonData).to.have.property('totalModelsTested');",
+									"        pm.expect(jsonData).to.have.property('results');",
+									"    });",
+									"} else {",
+									"    pm.test(\"API key not configured\", function () {",
+									"        const jsonData = pm.response.json();",
+									"        pm.expect(jsonData).to.have.property('error');",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/test-gemini",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"test-gemini"
+							]
+						},
+						"description": "Test connectivity with Google Gemini API models"
+					},
+					"response": []
+				}
+			],
+			"description": "Basic health and status endpoints"
+		},
+		{
+			"name": "AI Grader API",
+			"item": [
+				{
+					"name": "Parse Teacher Answer Key",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has teacher solution structure\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('overallScore');",
+									"    pm.expect(jsonData).to.have.property('solutions');",
+									"    pm.expect(jsonData.solutions).to.be.an('array');",
+									"});",
+									"",
+									"// Store the response for use in grading submission",
+									"if (pm.response.code === 200) {",
+									"    pm.globals.set('teacherKey', JSON.stringify(pm.response.json()));",
+									"    console.log('Teacher key saved for grading submission test');",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "pdf",
+									"type": "file",
+									"src": [],
+									"description": "Upload the teacher's answer key PDF file here"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/parse-key",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"parse-key"
+							]
+						},
+						"description": "Upload teacher's answer key PDF to get structured JSON output.\n\n**Instructions:**\n1. Go to Body → form-data\n2. Set key as 'pdf' and change type to 'File'\n3. Select your teacher's answer key PDF file\n4. Send the request\n5. **Copy the entire JSON response** for use in the next request"
+					},
+					"response": []
+				},
+				{
+					"name": "Grade Student Submission",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has grading report structure\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('overallScore');",
+									"    pm.expect(jsonData).to.have.property('teacherFeedback');",
+									"    pm.expect(jsonData).to.have.property('results');",
+									"    pm.expect(jsonData.results).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "studentPdf",
+									"type": "file",
+									"src": [],
+									"description": "Upload the student's homework PDF file here"
+								},
+								{
+									"key": "teacherKey",
+									"value": "{{teacherKey}}",
+									"type": "text",
+									"description": "Paste the JSON output from the parse-key endpoint here"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/grade-submission",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"grade-submission"
+							]
+						},
+						"description": "Grade student's homework submission against teacher's answer key.\n\n**Instructions:**\n1. First run 'Parse Teacher Answer Key' and copy the JSON response\n2. Go to Body → form-data\n3. Set 'studentPdf' key as File type and upload student's PDF\n4. Set 'teacherKey' as Text and paste the JSON from step 1\n5. Send the request\n\n**Note:** The teacherKey field will auto-populate if you ran the parse-key request first."
+					},
+					"response": []
+				}
+			],
+			"description": "Core AI grading functionality endpoints"
+		},
+		{
+			"name": "Error Handling Tests",
+			"item": [
+				{
+					"name": "Parse Key - No File",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message is correct\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"    pm.expect(jsonData.error).to.include('No PDF file uploaded');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/parse-key",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"parse-key"
+							]
+						},
+						"description": "Test error handling when no PDF file is uploaded"
+					},
+					"response": []
+				},
+				{
+					"name": "Grade Submission - No Student PDF",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message is correct\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"    pm.expect(jsonData.error).to.include('No student PDF file uploaded');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "teacherKey",
+									"value": "{\"overallScore\": 100, \"solutions\": []}",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/grade-submission",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"grade-submission"
+							]
+						},
+						"description": "Test error handling when no student PDF is uploaded"
+					},
+					"response": []
+				},
+				{
+					"name": "Grade Submission - No Teacher Key",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message is correct\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"    pm.expect(jsonData.error).to.include('No teacher key provided');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/grade-submission",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"grade-submission"
+							]
+						},
+						"description": "Test error handling when no teacher key is provided"
+					},
+					"response": []
+				},
+				{
+					"name": "Grade Submission - Invalid JSON",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message mentions JSON\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"    pm.expect(jsonData.error).to.include('Invalid JSON');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "studentPdf",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "teacherKey",
+									"value": "invalid json here",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/grade-submission",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"grade-submission"
+							]
+						},
+						"description": "Test error handling when invalid JSON is provided for teacher key"
+					},
+					"response": []
+				}
+			],
+			"description": "Tests for various error conditions and edge cases"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Set base URL if not already set",
+					"if (!pm.variables.get('baseUrl')) {",
+					"    pm.variables.set('baseUrl', 'http://localhost:3001');",
+					"}"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global test to log response time",
+					"pm.test('Response time is reasonable', function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(30000);",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3001",
+			"type": "string"
+		},
+		{
+			"key": "teacherKey",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
